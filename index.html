@@ -195,20 +195,22 @@ const BRANDS = [
     ] },
   { id: "aquviva", nama: "Aquviva", inisial: "AV",
     // Ejaan resmi: AQUVIVA (Wings Food). Jangan pakai "aquaviva": itu nama kota di Italia dan merek lain.
-    kataKunci: '"aquviva", "air mineral aquviva", #aquviva',
-    snapshot: "Snapshot Apify",
-    catatanData: 'Data: komentar TikTok publik pada video tentang Aquviva, air mineral Wings Food (kata kunci "aquviva", "air mineral aquviva", #aquviva), diambil lewat Apify; video yang bukan tentang Aquviva dibuang; identitas akun tidak disimpan.',
-    akurasi: "Akurasi untuk Aquviva belum diuji: lakukan uji manual 30 komentar setelah data masuk.",
-    stop: ["aquviva","aqu","viva","air","mineral","minum"],
+    kataKunci: '"aquviva"',
+    snapshot: "Snapshot Apify · 11 Des 2026",
+    catatanData: 'Data: komentar TikTok publik pada video bertagar AQUVIVA (pencarian hashtag "aquviva" dan "air minum aquviva", run Apify 11 Des 2026). Dibuang: video yang bukan tentang AQUVIVA, balasan akun resmi AQUVIVA, komentar urutan ("pertama"), spam, dan satu komentar berisi data pribadi anak. Identitas akun tidak disimpan. Banyak video adalah konten kampanye atau endorsement, sehingga komentar positif di video tersebut bisa lebih tinggi dari percakapan biasa.',
+    akurasi: "Cek cepat pada 30 komentar acak: 24 sesuai penilaian penyusun (80%), dinilai satu orang; ulangi oleh dua anggota kelompok.",
+    stop: ["aquviva","aqv","aqu","viva","aquaviva","air","mineral","minum","airnya","nya","inget","ingat","ke"],
     // Untuk air minum, "dingin" biasanya pujian, bukan keluhan
-    kamus: { positif: ["seger","maknyes","adem","sejuk","murni","ringan","jernih","plong","nyegerin"], negatif: ["pahit","amis","bau","aneh","keruh","kaporit","plastik"], netral: ["dingin"] },
+    kamus: { positif: ["seger","sger","segernya","segernyaa","maknyes","adem","sejuk","murni","ringan","jernih","plong","andalan","joss","josjis","gacor","cocok","laris"],
+             negatif: ["pahit","pait","amis","aneh","keruh","kaporit","tengik","logam","logamnya","pdam","selokan","kalimalang","airkalimalang","bantargebang","nyangkut","mehong","susah"],
+             netral: ["dingin"] },
     aspek: [
-      ["Rasa dan kesegaran", /seger|segar|maknyes|dingin|adem|sejuk|rasa|enak|manis|ringan|lembut|aneh|pahit/i],
-      ["Perbandingan kompetitor", /\baqua\b|le ?minerale|\bcleo\b|\bvit\b|\bades\b|nestl|pristine|\bclub\b|\bprima\b/i],
-      ["Harga dan promo", /harga|murah|mahal|promo|diskon|\d+ ?(rb|ribu|k)\b|gratis|hemat/i],
-      ["Kemasan dan botol", /botol|kemasan|tutup|segel|desain|galon|\bml\b|liter|plastik/i],
-      ["Klaim kemurnian dan kesehatan", /nano|purifikasi|murni|\bph\b|mineral|sehat|ginjal|\btds\b|7 tahap/i],
-      ["Ketersediaan", /beli di|ada di|indomaret|alfamart|warung|susah (cari|dapet|nyari)|nyari|stok|kosong/i]
+      ["Hadiah tutup botol", /hadiah|tutup|dapet|dapat|dpt|\d+ ?(rb|rbu|ribu|perak)\b|1\.?000|5\.?000|mobil|pajero|fortuner|emas|iphone|\bip ?(15|xr)\b|nuker|tuker|beruntung|menang|umroh/i],
+      ["Kolaborasi dan dance challenge", /project ?\.?pop|collab|jingle|lagu|sound|dance|joget|gerakan|challenge|koreo/i],
+      ["Rasa dan kesegaran", /seger|segar|sger|sejuk|adem|rasa|enak|pait|pahit|logam|aneh|tenggorokan|nyangkut|lidah/i],
+      ["Isu asal air dan pabrik", /bantar ?gebang|bekasi|pdam|kalimalang|selokan|ayek|kran|pabrik|produksi|7 lapisan/i],
+      ["Harga, kemitraan, dan pembelian", /harga|hargax|\bbrp\b|berapa|mehong|mahal|murah|caranya|cara nya|order|borong|stok|stock|alamat|toko|agen|showcase|gabung|alfa|minimarket|ratecard/i],
+      ["Perbandingan kompetitor", /\baqua\b(?! ?viva)|le ?mi?ne?ral|lemin|\bcleo\b|\bvit\b|nestl|pristine|oasis|crys?taline|crytaline|aspen|ombe/i]
     ] }
 ];
 let BRAND = BRANDS[0];
@@ -227,7 +229,7 @@ const KATA_NEGATIF = ["mahal","kemahalan","kecewa","zonk","nyesel","menyesal","l
   "mual","sakit","ribet","susah","bete","kesel","kesal","marah","naik terus","cape","capek","emojikesal","sayang bener"];
 const KATA_NEGASI = ["tidak","tdk","gak","ga","nggak","ngga","enggak","bukan","kurang"];
 // Frasa dua kata digabung dulu supaya terbaca sebagai satu kata
-const FRASA = {"da best":"dabest","sayang bener":"sayangbener","10/10":"sempurna","worth it":"worthit","the best":"thebest","ramah di kantong":"ramahdikantong","balik lagi":"baliklagi","naik terus":"naikterus","mahal banget":"mahal"};
+const FRASA = {"bantar gebang":"bantargebang","da best":"dabest","sayang bener":"sayangbener","10/10":"sempurna","worth it":"worthit","the best":"thebest","ramah di kantong":"ramahdikantong","balik lagi":"baliklagi","naik terus":"naikterus","mahal banget":"mahal"};
 
 // Ubah daftar kamus menjadi Set agar pencarian cepat (frasa ditulis tanpa spasi)
 // Kamus dasar + kata khusus brand terpilih (dibangun ulang setiap kali brand diganti)
