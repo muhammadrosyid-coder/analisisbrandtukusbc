@@ -51,6 +51,8 @@ h2{font-size:15px;margin:0 0 2px}
     <label for="brand" style="position:absolute;left:-9999px">Pilih brand</label>
     <select id="brand" class="pilihBrand"></select>
     <label for="rentang" style="position:absolute;left:-9999px">Rentang waktu</label>
+    <label for="platform" style="position:absolute;left:-9999px">Platform</label>
+    <select id="platform" class="pilihBrand" hidden></select>
     <select id="rentang"><option value="all">Seluruh periode</option><option value="365">12 bulan terakhir</option><option value="90">90 hari terakhir</option><option value="30">30 hari terakhir</option></select>
   </div>
 </div></header>
@@ -182,12 +184,12 @@ td.r{text-align:right;font-variant-numeric:tabular-nums}
 // kamus  : kata tambahan khusus brand ini (positif/negatif), dan kata yang dinetralkan
 // aspek  : tema percakapan yang dicari di komentar (regular expression sederhana)
 const BRANDS = [
-  { id: "kopituku", nama: "Kopi Tuku", inisial: "KT",
+  { id: "kopituku", nama: "Kopi Tuku",
     kataKunci: '"kopi tuku", "toko kopi tuku", #kopituku',
     snapshot: "Snapshot Apify · 11 Des 2026",
-    catatanData: 'Data: komentar TikTok publik pada video tentang Kopi Tuku (kata kunci "kopi tuku", "toko kopi tuku", #kopituku), diambil lewat Apify; video dengan nama "Tuku" yang bukan Kopi Tuku dibuang; identitas akun tidak disimpan. Komentar mencakup video lama yang masih populer, jadi tanggal komentar tersebar lintas tahun.',
-    akurasi: "Uji manual pada 30 komentar acak: 25 sesuai penilaian manusia (76% pada seluruh 84 komentar).",
-    stop: ["kopi","tuku","toko"],
+    catatanData: 'Data: komentar TikTok publik pada video tentang Kopi Tuku (kata kunci "kopi tuku", "toko kopi tuku", #kopituku), diambil lewat Apify; video dengan nama "Tuku" yang bukan Kopi Tuku dibuang; identitas akun tidak disimpan. Komentar mencakup video lama yang masih populer, jadi tanggal komentar tersebar lintas tahun. YouTube: 315 komentar dari satu video ("Strategi Mindfull Expansion ala Kopi Tuku", Dr. Indrawan Nugroho), diambil lewat YouTube Comments Scraper 12 Des 2026; 24 promosi judi online dibuang dan nama akun yang disebut dalam balasan disamarkan. YouTube hanya memberi tanggal relatif ("1 year ago"), sehingga tanggal komentar YouTube adalah perkiraan dan banyak yang menumpuk di Desember 2025.',
+    akurasi: "Uji manual pada 30 komentar acak: TikTok 25 sesuai (76% pada seluruh 84 komentar, kamus disesuaikan dengan data ini); YouTube 22 sesuai (73%, kamus tidak diubah), dinilai satu orang.",
+    stop: ["kopi","tuku","toko","mas","tyo","andanu","saya","aku","gue","gw","bang","akun","pak","yg"],
     kamus: { positif: [], negatif: [], netral: [] },
     aspek: [
       ["Permintaan buka cabang", /buka (di|cabang|o cabang)|kapan (punya|buka)|(gk|ga|gak|nggak|tidak) ada di|buka dipku|harapan indah|plis .*(kaya|kayak) gini|minimal buka/i],
@@ -195,9 +197,11 @@ const BRANDS = [
       ["Resep tiruan (dupe)", /resep|dupe|krimer|creamer|evaporasi|ristretto|sea salt|susu (uht|bubuk)|oatside/i],
       ["Antrean", /antri|antre|ngantri|antrian/i],
       ["Harga dan pajak", /harga|mahal|murah|pajak|affordable/i],
-      ["Lokasi dan fasilitas", /wifi|tempat|exit|pintu|vending|renov|gede|cabang|lokasi|mrt/i]
+      ["Lokasi dan fasilitas", /wifi|tempat|exit|pintu|vending|renov|gede|cabang|lokasi|mrt/i],
+      ["Cerita bisnis dan pendiri", /bisnis|investor|franchise|waralaba|founder|pendiri|andanu|\btyo\b|strategi|ekspansi|expansion|omzet|omset|inspira|scale ?up|startup|manajemen|management|margin|filosof/i],
+      ["Pelayanan dan barista", /pelayan|barista|kasir|ramah|jutek|karyawan|staff|staf|service/i]
     ] },
-  { id: "aquviva", nama: "Aquviva", inisial: "AV",
+  { id: "aquviva", nama: "Aquviva",
     // Ejaan resmi: AQUVIVA (Wings Food). Jangan pakai "aquaviva": itu nama kota di Italia dan merek lain.
     kataKunci: '"aquviva"',
     snapshot: "Snapshot Apify · 11 Des 2026",
@@ -293,8 +297,16 @@ let STOP = STOP_DASAR;
 const aturStop = br => { STOP = new Set([...STOP_DASAR, ...br.nama.toLowerCase().split(/\s+/), ...(br.stop || [])]); };
 aturStop(BRAND);
 
+// Semua komentar brand terpilih (semua platform); SEMUA = yang lolos filter platform
+let BARIS_BRAND = [], PLATFORMS = [];
 function siapkan(baris){
-  SEMUA = baris.filter(b => b.teks && String(b.teks).trim()).map(b => ({...b, likes:Number(b.likes)||0, sentimen:hitungSentimen(b.teks)}));
+  BARIS_BRAND = baris.filter(b => b.teks && String(b.teks).trim()).map(b => ({...b, platform:(b.platform||"TikTok").trim(), likes:Number(b.likes)||0, sentimen:hitungSentimen(b.teks)}));
+  PLATFORMS = [...new Set(BARIS_BRAND.map(b => b.platform))].sort();
+  const sel = $("platform"), lama = sel.value;
+  sel.innerHTML = `<option value="semua">Semua platform</option>` + PLATFORMS.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join("");
+  sel.value = PLATFORMS.includes(lama) ? lama : "semua";
+  sel.hidden = PLATFORMS.length < 2;            // pilihan platform hanya muncul bila ada lebih dari satu
+  SEMUA = sel.value === "semua" ? BARIS_BRAND : BARIS_BRAND.filter(b => b.platform === sel.value);
   const s = $("sumber"); s.classList.toggle("live", LIVE); s.querySelector("span").textContent = SUMBER;
   NAMA = BRAND.nama; $("rek").hidden = true;
   $("notice").style.display = "none";
@@ -304,7 +316,7 @@ function siapkan(baris){
 }
 // Tampilan bila brand terpilih belum punya data
 function kosong(){
-  SEMUA = [];
+  SEMUA = []; BARIS_BRAND = []; $("platform").hidden = true;
   document.querySelector("main").classList.add("kosong");
   $("periode").textContent = `${BRAND.nama} · belum ada data`;
   const s = $("sumber"); s.classList.remove("live"); s.querySelector("span").textContent = "Belum ada data";
@@ -356,6 +368,11 @@ function pilihBrand(id){
 }
 $("brand").innerHTML = BRANDS.map(b => `<option value="${b.id}">${esc(b.nama)}</option>`).join("");
 $("brand").addEventListener("change", e => pilihBrand(e.target.value));
+$("platform").addEventListener("change", e => {
+  const p = e.target.value;
+  SEMUA = p === "semua" ? BARIS_BRAND : BARIS_BRAND.filter(b => b.platform === p);
+  render();
+});
 function gagal(){ $("unggah").style.display="block"; $("periode").textContent="Belum ada data"; }
 $("fileCsv").addEventListener("change", e => { const f=e.target.files[0]; if(!f) return;
   Papa.parse(f,{header:true,skipEmptyLines:true,complete:h=>{ $("unggah").style.display="none"; SUMBER="unggahan manual"; LIVE=false; siapkan(h.data); }}); });
@@ -405,7 +422,7 @@ function render(){
   const per = (x,t)=>t?x/t:0;
   const W = kelompokWaktu(R);
   const fmt = t => new Date(t + "T00:00:00Z").toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
-  $("periode").textContent = `${NAMA} · ${fmt(R.awal)} s.d. ${fmt(R.akhir)} · TikTok · ${S.t.toLocaleString("id-ID")} komentar`;
+  $("periode").textContent = `${NAMA} · ${fmt(R.awal)} s.d. ${fmt(R.akhir)} · ${$("platform").value === "semua" ? PLATFORMS.join(" + ") : $("platform").value} · ${S.t.toLocaleString("id-ID")} komentar`;
   const kartu=[
     ["Mention",S.t.toLocaleString("id-ID"),delta(K.t,L.t,"",true)],
     ["Positif",S.pp+"%",delta(K.pp,L.pp," poin",true)],
